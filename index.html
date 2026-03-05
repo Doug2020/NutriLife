@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nutrilife - Gestão de Marmitas</title>
+    <style>
+        :root {
+            --primary: #2ecc71;
+            --dark: #27ae60;
+            --light: #f4f9f4;
+            --text: #2c3e50;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--light);
+            color: var(--text);
+            padding: 20px;
+        }
+
+        .container { max-width: 600px; margin: auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        
+        h1, h2 { text-align: center; color: var(--dark); margin-bottom: 20px; }
+        
+        .section { margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid #eee; }
+
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        
+        input, select {
+            width: 100%; padding: 12px; margin-bottom: 15px;
+            border: 1px solid #ddd; border-radius: 8px; font-size: 16px;
+        }
+
+        button {
+            width: 100%; padding: 15px; background-color: var(--primary);
+            color: white; border: none; border-radius: 8px;
+            font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s;
+        }
+
+        button:hover { background-color: var(--dark); }
+
+        .stock-info {
+            background: #e8f5e9; padding: 10px; border-radius: 5px;
+            font-size: 0.9rem; margin-bottom: 15px; color: #1b5e20;
+        }
+
+        .order-badge { font-weight: bold; color: var(--dark); font-size: 1.2rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Nutrilife 🍲</h1>
+
+    <div class="section">
+        <h2>1. Dados do Cliente</h2>
+        <label>Nome do Cliente:</label>
+        <input type="text" id="clienteNome" placeholder="Ex: João Silva">
+        
+        <label>Telefone/WhatsApp:</label>
+        <input type="tel" id="clienteTelefone" placeholder="11999999999">
+    </div>
+
+    <div class="section">
+        <h2>2. Detalhes do Pedido</h2>
+        <p>Pedido Nº: <span id="displayPedidoNumero" class="order-badge">01</span></p>
+        <br>
+
+        <label>Sabor da Marmita:</label>
+        <select id="saborMarmita" onchange="atualizarEstoqueVisivel()">
+            <option value="Frango com Legumes">Frango com Legumes</option>
+            <option value="Patinho com Purê">Patinho com Purê</option>
+            <option value="Lasanha de Berinjela">Lasanha de Berinjela (Veggie)</option>
+        </select>
+
+        <div id="estoqueStatus" class="stock-info">Estoque disponível: Carregando...</div>
+
+        <label>Quantidade:</label>
+        <input type="number" id="quantidade" value="1" min="1">
+
+        <button onclick="finalizarPedido()">Finalizar e Enviar WhatsApp</button>
+    </div>
+</div>
+
+<script>
+    // SIMULAÇÃO DE ESTOQUE
+    let estoque = {
+        "Frango com Legumes": 10,
+        "Patinho com Purê": 15,
+        "Lasanha de Berinjela": 8
+    };
+
+    // Controle de ID do Pedido
+    let proximoPedido = localStorage.getItem('contagemPedido') || 1;
+    document.getElementById('displayPedidoNumero').innerText = proximoPedido.toString().padStart(2, '0');
+
+    function atualizarEstoqueVisivel() {
+        const sabor = document.getElementById('saborMarmita').value;
+        const qtdDisponivel = estoque[sabor];
+        const status = document.getElementById('estoqueStatus');
+        status.innerText = `Estoque disponível: ${qtdDisponivel} unidades`;
+        status.style.color = qtdDisponivel <= 0 ? "red" : "#1b5e20";
+    }
+
+    function finalizarPedido() {
+        const nome = document.getElementById('clienteNome').value;
+        const fone = document.getElementById('clienteTelefone').value;
+        const sabor = document.getElementById('saborMarmita').value;
+        const qtdPedida = parseInt(document.getElementById('quantidade').value);
+        const numeroPedidoFormatado = proximoPedido.toString().padStart(2, '0');
+
+        // Validação
+        if (!nome || !fone) {
+            alert("Por favor, preencha o nome e o telefone do cliente.");
+            return;
+        }
+
+        if (qtdPedida > estoque[sabor]) {
+            alert(`Estoque insuficiente! Temos apenas ${estoque[sabor]} de ${sabor}.`);
+            return;
+        }
+
+        // Baixa no estoque
+        estoque[sabor] -= qtdPedida;
+        atualizarEstoqueVisivel();
+
+        // MONTAGEM DA MENSAGEM
+        const textoMsg = `*NOVO PEDIDO - NUTRILIFE*%0A` +
+                         `----------------------------%0A` +
+                         `*Pedido:* #${numeroPedidoFormatado}%0A` +
+                         `*Nome:* ${nome}%0A` +
+                         `*Telefone:* ${fone}%0A` +
+                         `*Sabor:* ${sabor}%0A` +
+                         `*Quantidade:* ${qtdPedida} marmita(s)%0A` +
+                         `----------------------------`;
+
+        // NÚMERO DEFINIDO: 16993673726
+        const numeroWhatsApp = "5516993673726"; 
+        const linkZap = `https://api.whatsapp.com/send?phone=${numeroWhatsApp}&text=${textoMsg}`;
+
+        // Atualiza contador de pedidos para o próximo
+        proximoPedido++;
+        localStorage.setItem('contagemPedido', proximoPedido);
+        document.getElementById('displayPedidoNumero').innerText = proximoPedido.toString().padStart(2, '0');
+
+        // Redireciona para o WhatsApp
+        window.open(linkZap, '_blank');
+    }
+
+    atualizarEstoqueVisivel();
+</script>
+</body>
+</html>
